@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <!-- Welcome Header -->
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">{{ t('hello') }}, {{ current_user.name }}! 👋</h1>
+    <p class="text-gray-600 dark:text-gray-400 mt-2">Here's what's happening with your business today.</p>
+  </div>
+
+  <!-- Onboarding Message -->
+  {% if profession %}
+  <div class="bg-gradient-to-r from-blue-500 to-indigo-600 dark:from-blue-600 dark:to-indigo-700 rounded-xl shadow-md p-6 text-white mb-8">
+    <div class="flex items-center justify-between">
+      <div>
+        <h3 class="text-lg font-semibold mb-1">Добро пожаловать, {{ profession }}!</h3>
+        <p class="text-sm opacity-90">Вы добавили {{ active_clients }} клиента. Дедлайн — {{ upcoming_deadlines[0]['deadline'] if upcoming_deadlines else 'не указан' }}. Я напомню за 2 дня.</p>
+      </div>
+      <div class="text-right">
+        <p class="text-sm opacity-80">После первого экспорта данных:</p>
+        <p class="text-sm font-medium">Ваши данные всегда с вами. Спасибо, что доверяете Opusio</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Metric Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+    <!-- Active Clients Card -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-100 dark:border-gray-700 hover:shadow-lg transition">
+      <div class="flex items-center justify-between mb-4">
+        <div class="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+          <i class="icon-users text-blue-600 dark:text-blue-400 text-2xl"></i>
+        </div>
+      </div>
+      <h3 class="text-gray-600 dark:text-gray-400 text-sm font-medium mb-1">{{ t('active_clients') }}</h3>
+      <p class="text-4xl font-bold text-gray-900 dark:text-white">{{ active_clients }}</p>
+    </div>
+
+    <!-- Pending Payments Card -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-100 dark:border-gray-700 hover:shadow-lg transition">
+      <div class="flex items-center justify-between mb-4">
+        <div class="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+          <i class="icon-dollar-sign text-green-600 dark:text-green-400 text-2xl"></i>
+        </div>
+      </div>
+      <h3 class="text-gray-600 dark:text-gray-400 text-sm font-medium mb-1">{{ t('pending_payments') }}</h3>
+      <p class="text-4xl font-bold text-green-600 dark:text-green-400">${{ "%.2f"|format(pending_amount) }}</p>
+    </div>
+    
+    <!-- Expected Payments Card -->
+    {% if expected_payments %}
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-100 dark:border-gray-700 hover:shadow-lg transition">
+      <div class="flex items-center justify-between mb-4">
+        <div class="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
+          <i class="icon-clock text-orange-600 dark:text-orange-400 text-2xl"></i>
+        </div>
+      </div>
+      <h3 class="text-gray-600 dark:text-gray-400 text-sm font-medium mb-1">Ожидается к оплате</h3>
+      <p class="text-4xl font-bold text-orange-600 dark:text-orange-400">${{ "%.2f"|format(expected_payments|sum(attribute='amount')) }}</p>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">{{ expected_payments|length }} платежей в ближайшие 30 дней</p>
+    </div>
+    {% else %}
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-100 dark:border-gray-700 hover:shadow-lg transition">
+      <div class="flex items-center justify-between mb-4">
+        <div class="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
+          <i class="icon-clock text-orange-600 dark:text-orange-400 text-2xl"></i>
+        </div>
+      </div>
+      <h3 class="text-gray-600 dark:text-gray-400 text-sm font-medium mb-1">Ожидается к оплате</h3>
+      <p class="text-4xl font-bold text-gray-500 dark:text-gray-400">$0.00</p>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Нет ожидаемых платежей</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Payment Reminders -->
+  {% if payment_reminders %}
+  <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-6 mb-8">
+    <h3 class="text-lg font-semibold text-yellow-800 dark:text-yellow-300 mb-2">⚠️ Напоминания об оплате</h3>
+    <div class="space-y-3">
+      {% for payment in payment_reminders %}
+      <div class="flex items-center justify-between bg-white dark:bg-gray-800 p-4 rounded-lg">
+        <div>
+          <p class="font-medium">{{ payment['client_name'] }}</p>
+          <p class="text-sm text-gray-600 dark:text-gray-400">{{ payment['project_title'] }} — ${{ "%.2f"|format(payment['amount']) }}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-sm font-medium text-red-600 dark:text-red-400">Срок: {{ payment['due_date'] }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Upcoming Deadlines Section -->
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-100 dark:border-gray-700">
+    <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+      <h2 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+        <i class="icon-calendar text-gray-600 dark:text-gray-400"></i>
+        {{ t('upcoming_deadlines') }}
+      </h2>
+    </div>
+    
+    <div class="p-6">
+      {% if upcoming_deadlines %}
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr class="border-b border-gray-200 dark:border-gray-700">
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600 dark:text-gray-400">{{ t('project') }}</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600 dark:text-gray-400">{{ t('client') }}</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600 dark:text-gray-400">{{ t('deadline') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in upcoming_deadlines %}
+                <tr class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
+                  <td class="py-3 px-4 text-sm font-medium text-gray-900 dark:text-white">{{ d['title'] }}</td>
+                  <td class="py-3 px-4 text-sm text-gray-600 dark:text-gray-400">{{ d['client_name'] or '-' }}</td>
+                  <td class="py-3 px-4 text-sm text-gray-600 dark:text-gray-400">{{ d['deadline'] }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center py-12">
+          <i class="icon-calendar text-gray-300 dark:text-gray-600 text-5xl mb-4"></i>
+          <p class="text-gray-500 dark:text-gray-400">{{ t('no_deadlines') }}</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
